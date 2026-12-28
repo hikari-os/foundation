@@ -9,8 +9,16 @@ idiomatic_version_file_enable_tools = ["rust"]
 # the task release:prepare).
 git-cliff = "2.14.2"
 # The release's single-file bundle (xmake-bundle-v<version>.<os>.<arch>),
-# installed as xmake.
-"github:xmake-io/xmake" = { version = "3.1.3", matching = "bundle", bin = "xmake" }
+# installed as xmake. On Linux, the Cosmopolitan one: the release has no
+# arm64 Linux bundle, and its x86_64 one needs glibc 2.43.
+[tools."github:xmake-io/xmake"]
+version = "3.1.3"
+matching = "bundle"
+bin = "xmake"
+
+[tools."github:xmake-io/xmake".platforms]
+linux-x64 = { asset_pattern = "xmake-bundle-v{{ version }}.cosmocc" }
+linux-arm64 = { asset_pattern = "xmake-bundle-v{{ version }}.cosmocc" }
 
 # xmake builds everything (xmake.lua; target/xmake). Cargo runs the Rust
 # tests and clippy, on manifests `xmake rust-ide` generates (gitignored):
