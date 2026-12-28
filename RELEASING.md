@@ -107,8 +107,8 @@ is shared by the organization's repositories:
   and write, Metadata read; no webhook. Not Workflows, so it can't change
   `.github/workflows`: a backport that touches them is made by hand.
 - **Installation:** only on the repositories that release with it.
-- **Credentials:** the organization variable `RELEASE_APP_ID` and secret
-  `RELEASE_APP_PRIVATE_KEY`, each visible only to those repositories. The
+- **Credentials:** the organization variable `RELEASE_APP_CLIENT_ID` (the
+  app's client ID) and secret `RELEASE_APP_PRIVATE_KEY`, each visible only to those repositories. The
   workflows mint a token per job, scoped to their own repository. To add a
   repository, install the app on it and add it to both (`gh variable set`
   and `gh secret set` with `--org hikari-os --visibility selected

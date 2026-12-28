@@ -7,7 +7,7 @@
 # someone else has pushed to it, it is no longer regenerated (the job
 # summary says so). Merging it tags the release (release-tag.yml).
 #
-# Runs as the release GitHub App (vars.RELEASE_APP_ID,
+# Runs as the release GitHub App (vars.RELEASE_APP_CLIENT_ID,
 # secrets.RELEASE_APP_PRIVATE_KEY): a pull request opened with the
 # workflow's own token would get no CI.
 
@@ -33,7 +33,7 @@ jobs:
       - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         id: app
         with:
-          app-id: ${{ vars.RELEASE_APP_ID }}
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
