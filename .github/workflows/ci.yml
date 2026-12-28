@@ -1,7 +1,9 @@
 # SPDX-License-Identifier: MPL-2.0
 
-# Runs the repository's own checks (.mise/tasks/ci) on macOS and Linux; the
-# release workflow runs it too. The steps here only set up mise and the
+# Runs the repository's own checks (.mise/tasks/ci) on Linux, and on macOS
+# for pushes and releases; the release workflow runs it too. Pull requests
+# leave macOS out because GitHub's hosted Macs are often scarce: a macOS
+# breakage shows on the push to main instead. The steps here only set up mise and the
 # caches. Actions are pinned by commit; Dependabot updates them.
 
 name: CI
@@ -17,7 +19,9 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # A newer push to a pull request or to main replaces the older run; release
+  # branches and tags run every time.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/main' }}
 
 env:
   XMAKE_COLORTERM: nocolor
@@ -29,7 +33,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, ubuntu-24.04, ubuntu-24.04-arm]
+        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-24.04", "ubuntu-24.04-arm"]' || '["macos-26", "ubuntu-24.04", "ubuntu-24.04-arm"]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
