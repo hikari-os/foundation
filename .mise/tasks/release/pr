@@ -1,0 +1,53 @@
+#!/bin/sh
+# SPDX-License-Identifier: MPL-2.0
+#MISE description="Open or update a branch's release pull request"
+#MISE tools={gh="2.108.0"}
+
+#   mise run release:pr BRANCH
+#
+# The pull request merges release-pr/BRANCH, one commit
+# "chore(release): X.Y.Z" made by release:prepare, into BRANCH (main or
+# release/X.Y). It is closed when nothing calls for a release any more, and
+# left alone once someone other than the committer (the release app, in
+# CI) has pushed to it. Needs GH_TOKEN; commits as git's identity
+# (release:bot-identity's, in CI).
+set -eu
+[ $# -eq 1 ] || { sed -n 's/^#   //p' "$0" >&2; exit 2; }
+base=$1 head=release-pr/$1
+me=${GIT_COMMITTER_EMAIL:-$(git config user.email)}
+open=$(gh pr list --base "$base" --head "$head" --state open --json number --jq '.[0].number // empty')
+
+if [ -n "$open" ]; then
+    git fetch -q origin "$head"
+    others=$(git log --format=%ae "origin/$base..origin/$head" | grep -vx "$me" || true)
+    if [ -n "$others" ]; then
+        echo "The release pull request #$open has commits from someone else, so it wasn't regenerated: rebase it on $base, or close it to start over."
+        exit 0
+    fi
+fi
+
+here=${MISE_TASK_DIR:?run it with mise run}
+version=$("$here/prepare" "$base")
+if [ -z "$version" ]; then
+    [ -z "$open" ] || gh pr close "$open" --delete-branch --comment "Nothing on $base calls for a release any more."
+    echo "Nothing to release on $base."
+    exit 0
+fi
+
+git switch -q -C "$head"
+git commit -q -am "chore(release): $version"
+git push -q --force origin "$head"
+title="chore(release): $version"
+body=$(mktemp)
+trap 'rm -f "$body"' EXIT
+{
+    echo "Merging this releases foundation $version from \`$base\`: the merge is tagged \`v$version\`, and the tag publishes the release (RELEASING.md). Edit the changelog here first if you like."
+    echo
+    "$here/notes" "$version"
+} > "$body"
+if [ -n "$open" ]; then
+    gh pr edit "$open" --title "$title" --body-file "$body"
+    echo "Updated #$open: $title"
+else
+    gh pr create --base "$base" --head "$head" --title "$title" --body-file "$body"
+fi

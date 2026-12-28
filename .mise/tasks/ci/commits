@@ -1,0 +1,22 @@
+#!/bin/sh
+# SPDX-License-Identifier: MPL-2.0
+#MISE description="Check that each commit in a range is a Conventional Commit of a type cliff.toml knows"
+
+#   mise run ci:commits BASE..HEAD
+#
+# Pull requests are rebase-merged, so each of their commits lands as it is
+# and becomes a changelog entry; git-cliff leaves out (cliff.toml:
+# filter_unconventional) any it can't parse. CI runs this on each pull
+# request. Merge commits are skipped; fixup! and squash! commits fail.
+set -eu
+[ $# -eq 1 ] || { sed -n 's/^#   //p' "$0" >&2; exit 2; }
+types='feat|fix|perf|docs|refactor|build|ci|test|style|chore'
+n=$(git rev-list --no-merges --count "$1") # and fails on a bad range
+bad=$(git log --no-merges --format='%h %s' "$1" |
+    grep -vE "^[0-9a-f]+ ($types)(\([a-z0-9][a-z0-9._/-]*\))?!?: [^ ]" || true)
+if [ -n "$bad" ]; then
+    echo "Not Conventional Commits (type(scope): summary, with a type of $types):"
+    echo "$bad"
+    exit 1
+fi
+echo "$n commits, all Conventional Commits."

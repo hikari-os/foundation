@@ -1,0 +1,95 @@
+# SPDX-License-Identifier: MPL-2.0
+
+# Runs the repository's own checks (.mise/tasks/ci) on macOS and Linux; the
+# release workflow runs it too. The steps here only set up mise and the
+# caches. Actions are pinned by commit; Dependabot updates them.
+
+name: CI
+
+on:
+  push:
+    branches: [main, "release/*"]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  XMAKE_COLORTERM: nocolor
+  CARGO_TERM_COLOR: never
+
+jobs:
+  test:
+    name: test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+      # The crates.io crates, built as xmake packages.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.xmake/packages
+          key: xmake-packages-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('rust-toolchain.toml', 'third_party/rust/crates.lua', 'third_party/rust/xmake.lua') }}
+      # The locale data the tests use (l10n:test-data keeps it), and the
+      # icu4x-datagen l10n:data installs to remake it.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: target/l10n/test.hkdb
+          key: l10n-test-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.mise/tasks/l10n/**', 'tools/hkl10n-data/**', 'crates/hkl10n/src/**', 'third_party/rust/Cargo.lock') }}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.local/share/mise/installs/cargo-icu4x-datagen
+          key: icu4x-datagen-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.mise/tasks/l10n/data') }}
+      - run: mise run ci
+
+  generated:
+    name: generated files are current
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+      - run: mise run ci:generated
+
+  # Pull requests are rebase-merged, so each commit is a changelog entry.
+  commits:
+    name: Conventional Commits
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+      - run: mise run ci:commits "$BASE..$HEAD"
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+
+  # A release/X.Y branch takes only fixes (RELEASING.md).
+  maintenance:
+    name: only fixes on a release branch
+    if: ${{ startsWith(github.base_ref, 'release/') || (github.event_name == 'push' && startsWith(github.ref_name, 'release/')) }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the branch's tags
+          persist-credentials: false
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+      - run: mise run release:check-branch "$BRANCH"
+        env:
+          BRANCH: ${{ github.base_ref || github.ref_name }}

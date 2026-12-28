@@ -1,0 +1,58 @@
+# SPDX-License-Identifier: MPL-2.0
+
+# Publishes a release when a vX.Y.Z tag is pushed, by release-tag.yml when
+# a release pull request is merged, or by hand (RELEASING.md). The work is
+# in the release:* tasks: check-tag, then CI, then dist (makes and checks
+# the files) and publish; this adds build provenance.
+
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  XMAKE_COLORTERM: nocolor
+  CARGO_TERM_COLOR: never
+
+jobs:
+  check:
+    name: the tag matches the version
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+      - run: mise run release:check-tag "$GITHUB_REF_NAME"
+
+  ci:
+    needs: check
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: ci
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write # the release
+      id-token: write # provenance
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.local/share/mise/installs/cargo-icu4x-datagen
+          key: icu4x-datagen-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.mise/tasks/l10n/data') }}
+      - run: mise run release:dist "${GITHUB_REF_NAME#v}"
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*
+      - run: mise run release:publish "${GITHUB_REF_NAME#v}"
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -1,0 +1,16 @@
+#!/bin/sh
+# SPDX-License-Identifier: MPL-2.0
+#MISE description="Print the git identity of the release GitHub App, as GIT_* variables"
+#MISE tools={gh="2.108.0"}
+
+#   APP_SLUG=<the app's slug> GH_TOKEN=<its token> mise run release:bot-identity
+#
+# The release workflows add this to $GITHUB_ENV (or $GITHUB_OUTPUT), so their commits and
+# tags are the app's (release:pr, release:tag, backports).
+set -eu
+: "${APP_SLUG:?needs the slug of the release app}"
+name="${APP_SLUG}[bot]"
+id=$(gh api "/users/${APP_SLUG}%5Bbot%5D" --jq .id)
+email="$id+$name@users.noreply.github.com"
+printf 'GIT_AUTHOR_NAME=%s\nGIT_AUTHOR_EMAIL=%s\nGIT_COMMITTER_NAME=%s\nGIT_COMMITTER_EMAIL=%s\n' \
+    "$name" "$email" "$name" "$email"

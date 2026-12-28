@@ -1,0 +1,55 @@
+#!/bin/sh
+# SPDX-License-Identifier: MPL-2.0
+#MISE description="Make a release's files in dist/, and check them: the source builds offline from them, and the locale data passes the C tests"
+
+#   mise run release:dist X.Y.Z [REF]
+#
+# REF is what the source tarball holds: vX.Y.Z by default, or HEAD before
+# that tag exists (a rehearsal). The crates come from the working tree's
+# third_party/rust, so it should be at REF. Writes, in dist/:
+#   foundation-X.Y.Z.tar.xz         the source (git archive)
+#   foundation-X.Y.Z-crates.tar.xz  its crates.io crates, for --crate_dir
+#   hkl10n-data-X.Y.Z.hkdb.xz       locale data, every CLDR locale
+#   SHA256SUMS
+# Between making and packing them, builds the unpacked source with xmake's
+# network access off, a fresh package directory and only those crates (as
+# a packager would), and runs its C tests with the locale data. Scratch
+# work is in target/dist-work.
+set -eu
+[ $# -ge 1 ] || { sed -n 's/^#   //p' "$0" >&2; exit 2; }
+v=$1
+ref=${2:-}
+if [ -z "$ref" ]; then
+    if git rev-parse -q --verify "v$v^{commit}" >/dev/null; then ref=v$v; else ref=HEAD; fi
+fi
+root=$PWD
+work=$root/target/dist-work
+src=$work/foundation-$v
+crates=$work/foundation-$v-crates
+data=$work/hkl10n-data-$v.hkdb
+rm -rf "$work" dist
+mkdir -p "$work" dist
+
+echo "Source: $ref"
+git archive --format=tar --prefix="foundation-$v/" "$ref" | xz -9 > "dist/foundation-$v.tar.xz"
+
+echo "Crates"
+[ -d .xmake ] || xmake f -y >/dev/null
+xmake vendor-rust --fetch="$crates"
+git diff --exit-code -- third_party/rust # crates.lua must come out the same
+tar -C "$work" -cJf "dist/foundation-$v-crates.tar.xz" "foundation-$v-crates"
+
+echo "Building the source offline"
+tar -C "$work" -xJf "dist/foundation-$v.tar.xz"
+export XMAKE_GLOBALDIR="$work/xmake-global"
+(cd "$src" && xmake g --network=private && xmake f -m release --crate_dir="$crates" -y && xmake build)
+
+echo "Locale data"
+build=$(dirname "$(find "$src/target/xmake" -path '*/release/hkl10n-data' -type f)")
+mise run l10n:data "$build" "$data" full
+(cd "$src" && xmake f --l10n_data="$data" -y && xmake build && xmake test)
+xz -9 -c "$data" > "dist/hkl10n-data-$v.hkdb.xz"
+
+(cd dist && sha256sum -- * > SHA256SUMS)
+echo "dist/:"
+ls -l dist
