@@ -166,3 +166,9 @@ hk_io_timeout
 hk_io_cancel
 hk_io_release
 hk_io_backend
+
+# hkrt/activation.h
+hk_get_factory
+hk_add_activation_hook
+hk_set_application_manifest
+hk_main_bundle_path

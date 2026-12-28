@@ -8,7 +8,7 @@ target("bright-rs")
     add_rules("foundation.rust", "foundation.noinstall")
     add_files("src/lib.rs")
     set_values("rust.cratename", "bright")
-    add_deps("hkstring")
+    add_deps("hkdb-rs", "hkmf-rs", "hkstring")
     add_packages("rust-libc", "rust-crossbeam-deque")
     -- The system registry and cache directories are compiled in through
     -- option_env!. They follow the install layout unless the options in the

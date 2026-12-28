@@ -371,6 +371,90 @@ pub(crate) unsafe fn destroy_composed(error: *mut HkError) {
     unsafe { release_error(cause) };
 }
 
+// --- Errors the runtime reports ---------------------------------------------
+
+/// Builds an error the runtime itself reports (`crate::abi::error::domain`).
+pub(crate) struct Report(pub(crate) *mut HkError);
+
+/// An owned string with `text`'s bytes.
+fn owned(text: &str) -> HkString {
+    // SAFETY: a `str` is UTF-8 and readable.
+    unsafe { crate::string::hk_string_create_unchecked(text.as_ptr(), text.len() as u32) }
+}
+
+impl Report {
+    /// Starts from the shared error for `domain` and `code`, with no hints.
+    pub(crate) fn new(domain: &str, code: i32) -> Self {
+        let d = owned(domain);
+        // SAFETY: a live domain, borrowed for the call.
+        let e = unsafe { capi::hk_error_create(d, code, 0) };
+        // SAFETY: owned, not used again.
+        unsafe { release_string(d) };
+        Report(e)
+    }
+
+    /// Sets the developer-facing message.
+    pub(crate) fn message(self, text: &str) -> Self {
+        let t = owned(text);
+        // SAFETY: an owned error; `t` live, copied.
+        let e = unsafe { capi::hk_error_with_text(self.0, text::MESSAGE, t) };
+        // SAFETY: owned, not used again.
+        unsafe { release_string(t) };
+        Report(e)
+    }
+
+    /// Sets the field `key` to a string.
+    pub(crate) fn string(self, key: &str, value: &str) -> Self {
+        let v = owned(value);
+        let r = self.field(
+            key,
+            Value {
+                kind: crate::abi::value::kind::STRING,
+                data: crate::abi::value::ValueData { handle: v },
+            },
+        );
+        // SAFETY: owned, not used again (the field copied it).
+        unsafe { release_string(v) };
+        r
+    }
+
+    /// Sets the field `key` to a `u64`.
+    pub(crate) fn unsigned(self, key: &str, value: u64) -> Self {
+        self.field(
+            key,
+            Value {
+                kind: crate::abi::value::kind::U64,
+                data: crate::abi::value::ValueData { u64: value },
+            },
+        )
+    }
+
+    fn field(self, key: &str, value: Value) -> Self {
+        let k = owned(key);
+        // SAFETY: an owned error; key and value live, copied.
+        let e = unsafe { capi::hk_error_with_field(self.0, k, &value) };
+        // SAFETY: owned, not used again.
+        unsafe { release_string(k) };
+        Report(e)
+    }
+
+    /// Sets the cause, consuming the caller's reference to it.
+    pub(crate) fn cause(self, cause: *mut HkError) -> Self {
+        // SAFETY: an owned error; `cause` null or owned, retained by the
+        // call, then the caller's reference dropped.
+        unsafe {
+            let e = capi::hk_error_with_cause(self.0, cause);
+            capi::hk_error_release(cause);
+            Report(e)
+        }
+    }
+
+    /// The finished error, as an owned reference.
+    pub(crate) fn finish(self) -> *mut HkError {
+        self.0
+    }
+}
+
 // --- The object face (toll-free bridging) ----------------------------------
 
 static CLASS_NAME: LazyLock<usize> =

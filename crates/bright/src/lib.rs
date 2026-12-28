@@ -7,16 +7,19 @@
 //! added, but an existing one is never removed or changed.
 
 pub mod abi;
+pub mod activation;
 mod bridge;
 pub mod buffer;
 pub mod bytes;
 pub mod error;
 pub mod localized;
+mod manifest;
 pub mod object;
 pub mod path;
 pub mod pool;
 pub mod reactor;
 pub mod recoverable;
+mod registry;
 pub mod string;
 pub mod time;
 mod value;
