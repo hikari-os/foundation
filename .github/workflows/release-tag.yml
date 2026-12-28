@@ -18,9 +18,15 @@ on:
 permissions:
   contents: read
 
+# bash with -o pipefail, so a task's failure isn't hidden by tee.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   tag:
-    if: "${{ startsWith(github.event.head_commit.message, 'chore(release): ') }}"
+    # Not when release:tag itself starts release/X.Y at the release commit.
+    if: "${{ !github.event.created && startsWith(github.event.head_commit.message, 'chore(release): ') }}"
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0

@@ -25,6 +25,15 @@ case $branch in
     *) echo "release:tag: releases are made from main and release/X.Y" >&2; exit 1 ;;
 esac
 
+# Already tagged here (a re-run): nothing to do. Tagged elsewhere: an error.
+if tagged=$(git ls-remote --exit-code origin "refs/tags/v$version^{}"); then
+    if [ "${tagged%%[[:space:]]*}" = "$(git rev-parse HEAD)" ]; then
+        echo "v$version is already this commit's tag."
+        exit 0
+    fi
+    echo "release:tag: v$version already tags another commit" >&2
+    exit 1
+fi
 git tag -a "v$version" -m "foundation $version"
 git push -q origin "v$version"
 echo "Tagged v$version."
