@@ -10,7 +10,7 @@ target("hkfoundation")
     add_rules("foundation.rust")
     add_files("src/lib.rs")
     set_values("rust.cratetype", "cdylib")
-    add_deps("bright-rs", "hkdb-rs", "hkmf-rs")
+    add_deps("bright-rs", "hkdb-rs", "hkmf-rs", "hkl10n-rs")
     add_rules("foundation.install")
     set_values("pkgconfig.skip", true)
     -- Every export is in exactly one facade's exports file, and every

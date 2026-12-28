@@ -7,4 +7,5 @@
 
 use bright as _;
 use hkdb as _;
+use hkl10n as _;
 use hkmf as _;
