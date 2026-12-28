@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: MPL-2.0
+
+# The functions libhkdb exports: libhkfoundation's, re-exported. One name
+# per line, by the header declaring it. The build checks that each of
+# libhkfoundation's exports is in exactly one library's list, and that
+# each name listed is one of them.
+
+# hkdb.h
+hkdb_abi_version
+hkdb_open
+hkdb_open_bytes
+hkdb_close
+hkdb_content_id
+hkdb_root
+hkdb_get
+hkdb_dir_child
+hkdb_dir_get
+hkdb_array_get
+hkdb_builder_new
+hkdb_builder_from
+hkdb_builder_free
+hkdb_builder_set
+hkdb_builder_directory
+hkdb_builder_remove
+hkdb_builder_finish
+hkdb_bytes_free
+hkdb_builder_write
+hkdb_update
