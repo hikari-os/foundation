@@ -19,7 +19,7 @@ open=$(gh pr list --base "$base" --head "$head" --state open --json number --jq 
 
 if [ -n "$open" ]; then
     git fetch -q origin "$head"
-    others=$(git log --format=%ae "origin/$base..origin/$head" | grep -vx "$me" || true)
+    others=$(git log --format=%ae "origin/$base..origin/$head" | grep -vxF "$me" || true)
     if [ -n "$others" ]; then
         echo "The release pull request #$open has commits from someone else, so it wasn't regenerated: rebase it on $base, or close it to start over."
         exit 0
