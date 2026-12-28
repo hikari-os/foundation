@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: MPL-2.0
+
+# Sets up mise and the tools it installs (mise.toml, rust-toolchain.toml),
+# for every job. Rust is cached separately: mise installs it through
+# rustup, into ~/.rustup, which mise-action's own cache doesn't cover.
+# The cache saves little time; it keeps CI from downloading the toolchain
+# from Rust's servers for every job.
+
+name: Set up mise
+description: Restore the Rust toolchain, then install mise and the repository's tools
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.rustup/toolchains
+        key: rustup-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('rust-toolchain.toml') }}
+    - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0

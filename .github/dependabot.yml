@@ -9,6 +9,16 @@
 version: 2
 updates:
   - package-ecosystem: github-actions
+    # The workflows, and the setup action they share.
+    directories: ["/", "/.github/actions/setup"]
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    target-branch: release/0.1
+    # No setup action on this branch: it starts before that was added.
     directory: /
     schedule:
       interval: weekly

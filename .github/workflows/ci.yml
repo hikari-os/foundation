@@ -39,7 +39,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+      - uses: ./.github/actions/setup
       # The crates.io crates, built as xmake packages.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -64,7 +64,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+      - uses: ./.github/actions/setup
       - run: mise run ci:generated
 
   # Pull requests are rebase-merged, so each commit is a changelog entry.
@@ -77,7 +77,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+      - uses: ./.github/actions/setup
       - run: mise run ci:commits "$BASE..$HEAD"
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
@@ -93,7 +93,7 @@ jobs:
         with:
           fetch-depth: 0 # the branch's tags
           persist-credentials: false
-      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+      - uses: ./.github/actions/setup
       - run: mise run release:check-branch "$BRANCH"
         env:
           BRANCH: ${{ github.base_ref || github.ref_name }}
