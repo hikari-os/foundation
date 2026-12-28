@@ -15,3 +15,5 @@
 /.xmake/
 # xmake's default build directory, if a command ever misses ours
 /build/
+# Release files (mise run release:dist)
+/dist/
