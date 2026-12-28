@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: MPL-2.0
+
+# Keeps the workflows' pinned actions current, on main and on each
+# maintained release branch: add an entry with `target-branch: release/X.Y`
+# when a branch is started, and remove it when the branch's maintenance
+# ends (RELEASING.md). The crates.io crates aren't here: updating them takes
+# `xmake vendor-rust` and a look at their build scripts
+# (third_party/rust/xmake.lua).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

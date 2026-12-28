@@ -1,0 +1,34 @@
+#!/bin/sh
+# SPDX-License-Identifier: MPL-2.0
+#MISE description="Publish dist/ as the GitHub release of an existing tag"
+#MISE tools={gh="2.108.0"}
+
+#   mise run release:publish X.Y.Z
+#
+# The notes are the version's CHANGELOG.md section, then what each file
+# is. Needs GH_TOKEN, and GITHUB_REPOSITORY (owner/name) for the
+# provenance hint.
+set -eu
+[ $# -eq 1 ] || { sed -n 's/^#   //p' "$0" >&2; exit 2; }
+v=$1
+repo=${GITHUB_REPOSITORY:-hikari-os/foundation}
+icu4x=$(.mise/tasks/l10n/data --icu4x-version)
+cldr=$(.mise/tasks/l10n/data --cldr-version)
+notes=$(mktemp)
+trap 'rm -f "$notes"' EXIT
+{
+    .mise/tasks/release/notes "$v"
+    cat <<END
+
+---
+
+- \`foundation-$v.tar.xz\`: the source.
+- \`foundation-$v-crates.tar.xz\`: the crates.io crates it builds, for building offline
+  (\`xmake g --network=private\`, then \`xmake f --crate_dir=<the unpacked directory>\`).
+- \`hkl10n-data-$v.hkdb.xz\`: libhkl10n's locale data, every CLDR locale (ICU4X $icu4x, CLDR $cldr).
+  Unpacked, give it to \`xmake f --l10n_data\`, which installs it as \`<prefix>/share/hkl10n/data-0.hkdb\`.
+  It works only with libhkl10n built against the same ICU4X minor version.
+- \`SHA256SUMS\`, and build provenance: \`gh attestation verify <file> --repo $repo\`.
+END
+} > "$notes"
+gh release create "v$v" dist/* --verify-tag --title "foundation $v" --notes-file "$notes"

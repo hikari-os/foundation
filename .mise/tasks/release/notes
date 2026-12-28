@@ -1,0 +1,8 @@
+#!/bin/sh
+# SPDX-License-Identifier: MPL-2.0
+#MISE description="Print a release's section of CHANGELOG.md"
+
+#   mise run release:notes X.Y.Z
+set -eu
+[ $# -eq 1 ] || { sed -n 's/^#   //p' "$0" >&2; exit 2; }
+awk -v v="$1" '$0 ~ "^## \\[" v "\\]" {f = 1; next} /^## / {f = 0} f' CHANGELOG.md

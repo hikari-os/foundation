@@ -1,0 +1,17 @@
+#!/bin/sh
+# SPDX-License-Identifier: MPL-2.0
+#MISE description="What CI runs on each platform: build, the tests with locale data, lint, and the C tests on a release build"
+
+# Reconfigures the tree: debug with target/l10n/test.hkdb, then release.
+set -eu
+xmake f -m debug -y
+xmake build
+mise run l10n:test-data
+data=$PWD/target/l10n/test.hkdb
+xmake f -m debug --l10n_data="$data" -y
+mise run test
+mise run clippy
+# What ships: the C tests against a release build.
+xmake f -m release --l10n_data="$data" -y
+xmake build
+xmake test

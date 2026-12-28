@@ -1,0 +1,42 @@
+#!/bin/sh
+# SPDX-License-Identifier: MPL-2.0
+#MISE description="Tag a merged release pull request, and start release/X.Y for an X.Y.0"
+#MISE tools={gh="2.108.0"}
+
+#   mise run release:tag BRANCH
+#
+# HEAD must be BRANCH's "chore(release): X.Y.Z" commit (" (#N)" after it
+# is allowed, as GitHub adds when squashing); its xmake.lua must say X.Y.Z. Pushes the tag vX.Y.Z, which
+# publishes the release (release.yml). For X.Y.0, also pushes the branch
+# release/X.Y at the tag and makes its label "backport release/X.Y". Tags
+# as git's identity (release:bot-identity's, in CI); needs GH_TOKEN for
+# the label.
+set -eu
+[ $# -eq 1 ] || { sed -n 's/^#   //p' "$0" >&2; exit 2; }
+branch=$1
+subject=$(git log -1 --format=%s)
+version=$(echo "$subject" | sed -n 's/^chore(release): \([0-9]*\.[0-9]*\.[0-9]*\)\( (#[0-9]*)\)\{0,1\}$/\1/p')
+[ -n "$version" ] || { echo "release:tag: not a release commit: $subject" >&2; exit 1; }
+grep -qx "set_version(\"$version\")" xmake.lua || { echo "release:tag: xmake.lua's set_version isn't $version" >&2; exit 1; }
+case $branch in
+    main) ;;
+    release/*) case $version in "${branch#release/}".*) ;; *)
+        echo "release:tag: $version isn't a release of $branch" >&2; exit 1 ;; esac ;;
+    *) echo "release:tag: releases are made from main and release/X.Y" >&2; exit 1 ;;
+esac
+
+git tag -a "v$version" -m "foundation $version"
+git push -q origin "v$version"
+echo "Tagged v$version."
+case $version in *.0)
+    maint=release/${version%.*}
+    if git ls-remote --exit-code --heads origin "$maint" >/dev/null; then
+        echo "$maint is there already; left as it is."
+    else
+        git push -q origin "v$version^{commit}:refs/heads/$maint"
+        echo "Started $maint at v$version."
+    fi
+    gh label create "backport $maint" --color 5319e7 --force \
+        --description "Backport to $maint once merged (backport.yml)"
+    echo "Backports to it: the label \"backport $maint\"." ;;
+esac

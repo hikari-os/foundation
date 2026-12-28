@@ -1,0 +1,53 @@
+#!/bin/sh
+# SPDX-License-Identifier: MPL-2.0
+#MISE description="Check that a release/X.Y branch has only fixes since vX.Y.0"
+
+# Checks what a release/X.Y branch promises (RELEASING.md): since vX.Y.0,
+# only fixes. CI runs it on release branches and pull requests into them.
+#
+#   mise run release:check-branch release/X.Y [REV]
+#
+# REV (default HEAD) must have, compared with vX.Y.0:
+#   - no feature or breaking commits (they belong on main);
+#   - the same exported functions (libs/*/exports);
+#   - the same file formats: the test fixtures (crates/*/fixtures) unchanged;
+#   - the same ICU4X minor version, so released locale data keeps working;
+#   - the same crates.io crates, each at the same major (0.x: minor)
+#     version: patch updates only.
+set -eu
+
+[ $# -ge 1 ] || { sed -n 's/^#   //p' "$0" >&2; exit 2; }
+xy=${1#release/}
+rev=${2:-HEAD}
+echo "$xy" | grep -qE '^[0-9]+\.[0-9]+$' || { echo "release:check-branch: $1: not release/X.Y" >&2; exit 2; }
+base=v$xy.0
+git rev-parse -q --verify "$base^{commit}" >/dev/null || { echo "release:check-branch: no tag $base" >&2; exit 2; }
+failed=0
+fail() { echo "::error::$*"; failed=1; }
+
+commits=$(git log --format='%h %s%n%b%n--' "$base..$rev")
+bad=$(echo "$commits" | grep -E '^[0-9a-f]+ feat(\([^)]*\))?!?:|^[0-9a-f]+ [a-z]+(\([^)]*\))?!:' || true)
+[ -z "$bad" ] || fail "features or breaking changes since $base belong on main: $(echo "$bad" | tr '\n' ';')"
+echo "$commits" | grep -qE '^BREAKING[ -]CHANGE:' && fail "a commit since $base is marked BREAKING CHANGE"
+
+changed=$(git diff --name-only "$base" "$rev" -- 'libs/*/exports' 'crates/*/fixtures')
+[ -z "$changed" ] || fail "exports or file formats changed since $base: $(echo "$changed" | tr '\n' ' ')"
+
+# The crates.io crates, from each side's Cargo.lock: "name version", then
+# "name compatible-part" (the major version, or 0.minor).
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+for side in base:"$base" rev:"$rev"; do
+    git show "${side#*:}:third_party/rust/Cargo.lock" |
+        awk '/^name = /{n=$3} /^version = /{print n, $3}' | tr -d '"' | sort > "$tmp/${side%%:*}"
+    awk '{split($2, v, "."); print $1, (v[1] == "0" ? "0." v[2] : v[1])}' "$tmp/${side%%:*}" |
+        sort -u > "$tmp/${side%%:*}.compat"
+done
+moved=$(comm -3 "$tmp/base.compat" "$tmp/rev.compat" | tr -s '\t' ' ' | tr '\n' ';')
+[ -z "$moved" ] || fail "crates added, removed or past a patch update since $base: $moved"
+icu() { awk '$1 == "icu_provider" {split($2, v, "."); print v[1] "." v[2]}' "$1"; }
+[ "$(icu "$tmp/base")" = "$(icu "$tmp/rev")" ] \
+    || fail "ICU4X's minor version changed since $base: released locale data would stop working"
+
+[ "$failed" -eq 0 ] && echo "release/$xy at $rev: only fixes since $base."
+exit "$failed"

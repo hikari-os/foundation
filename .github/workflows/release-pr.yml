@@ -1,0 +1,49 @@
+# SPDX-License-Identifier: MPL-2.0
+
+# Keeps one release pull request open per branch (RELEASING.md): on main for
+# the next minor version, on release/X.Y for X.Y's next patch version.
+# The work is the task release:pr; release:prepare sets the version and
+# writes the changelog section. Edit the pull request as you like before merging it. Once
+# someone else has pushed to it, it is no longer regenerated (the job
+# summary says so). Merging it tags the release (release-tag.yml).
+#
+# Runs as the release GitHub App (vars.RELEASE_APP_ID,
+# secrets.RELEASE_APP_PRIVATE_KEY): a pull request opened with the
+# workflow's own token would get no CI.
+
+name: Release PR
+
+on:
+  push:
+    branches: [main, "release/*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+jobs:
+  release-pr:
+    # Not for the release commit itself.
+    if: "${{ !startsWith(github.event.head_commit.message, 'chore(release): ') }}"
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        id: app
+        with:
+          app-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the tags and commits since the last release
+          token: ${{ steps.app.outputs.token }}
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+      - run: mise run release:bot-identity >> "$GITHUB_ENV"
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
+      - run: mise run release:pr "$GITHUB_REF_NAME" | tee -a "$GITHUB_STEP_SUMMARY"
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}

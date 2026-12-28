@@ -1,0 +1,19 @@
+#!/bin/sh
+# SPDX-License-Identifier: MPL-2.0
+#MISE description="Make target/l10n/test.hkdb, the locale data hkl10n-c-data needs, from the debug build"
+
+#   mise run l10n:test-data [--force]
+#
+# Keeps an existing file unless --force: CI caches it, keyed on what it is
+# made from.
+set -eu
+out=target/l10n/test.hkdb
+if [ -f "$out" ] && [ "${1:-}" != --force ]; then
+    echo "$out is there (--force to make it again)"
+    exit 0
+fi
+lib=$(find target/xmake -path '*/debug/hkl10n-data' -type f | head -1)
+[ -n "$lib" ] || { echo "l10n:test-data: no debug build (xmake f -m debug; xmake build)" >&2; exit 1; }
+mkdir -p target/l10n
+# The locales hkl10n-c-data uses.
+mise run l10n:data "$(dirname "$lib")" "$out" en de fr es ru ar ar-EG pa pa-PK

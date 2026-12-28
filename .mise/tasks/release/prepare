@@ -1,0 +1,85 @@
+#!/bin/sh
+# SPDX-License-Identifier: MPL-2.0
+#MISE description="Set the branch's next release version, and write its changelog section"
+
+# Prepares the next release of a branch (RELEASING.md): works out its
+# version from the commits since the branch's last release, sets it in
+# xmake.lua, and adds its section, written by git-cliff (cliff.toml), to
+# CHANGELOG.md. Prints the version, or nothing when no commit since the
+# last release calls for one (only build, ci, test, style, chore, docs or
+# refactor commits).
+#
+#   mise run release:prepare [--dry-run] [BRANCH]
+#
+# BRANCH defaults to the current branch:
+#   main         the next minor version (after 1.0, the next major for a
+#                breaking change); the first release is 0.1.0.
+#   release/X.Y  X.Y's next patch version. A feature or a breaking change
+#                there is an error: they belong on main.
+# --dry-run prints the version and the new section, and changes nothing.
+set -eu
+
+dry=
+[ "${1:-}" = --dry-run ] && { dry=1; shift; }
+branch=${1:-$(git rev-parse --abbrev-ref HEAD)}
+die() { echo "release:prepare: $*" >&2; exit 1; }
+
+case $branch in
+    main) match='v[0-9]*.[0-9]*.[0-9]*' pattern='^v[0-9]+\.[0-9]+\.[0-9]+$' ;;
+    release/*)
+        xy=${branch#release/}
+        echo "$xy" | grep -qE '^[0-9]+\.[0-9]+$' || die "$branch: not release/X.Y"
+        match="v$xy.[0-9]*" pattern="^v$(echo "$xy" | sed 's/\./\\./')\\.[0-9]+\$" ;;
+    *) die "$branch: releases are made from main and release/X.Y branches" ;;
+esac
+
+# The branch's last release, and the commits since.
+last=$(git describe --tags --abbrev=0 --match "$match" HEAD 2>/dev/null || true)
+range=${last:+$last..}HEAD
+subjects=$(git log --format=%s "$range")
+breaking=$(git log --format='%s%n%b%n--' "$range" |
+    grep -cE '^[a-z]+(\([^)]*\))?!:|^BREAKING[ -]CHANGE:' || true)
+releasable=$(echo "$subjects" | grep -cE '^(feat|fix|perf)(\([^)]*\))?!?:' || true)
+[ "$releasable" -gt 0 ] || [ "$breaking" -gt 0 ] || exit 0
+
+if [ -z "$last" ]; then
+    [ "$branch" = main ] || die "$branch has no v$xy.0 tag to release from"
+    version=0.1.0
+else
+    IFS=. read -r major minor patch <<EOF
+${last#v}
+EOF
+    case $branch in
+        main)
+            if [ "$breaking" -gt 0 ] && [ "$major" -ge 1 ]; then
+                version=$((major + 1)).0.0
+            else
+                version=$major.$((minor + 1)).0
+            fi ;;
+        *)
+            features=$(echo "$subjects" | grep -E '^feat(\([^)]*\))?!?:' || true)
+            [ -z "$features" ] || die "$branch has features, which belong on main:
+$features"
+            [ "$breaking" -eq 0 ] || die "$branch has breaking changes, which belong on main"
+            version=$major.$minor.$((patch + 1)) ;;
+    esac
+fi
+
+section=$(git cliff --config cliff.toml --tag-pattern "$pattern" --unreleased \
+    --tag "v$version" --strip header 2>/dev/null)
+if [ -n "$dry" ]; then
+    echo "$version"
+    echo "$section"
+    exit 0
+fi
+
+sed -i.bak "s/^set_version(\"[^\"]*\")/set_version(\"$version\")/" xmake.lua && rm xmake.lua.bak
+grep -qx "set_version(\"$version\")" xmake.lua || die "xmake.lua has no set_version(...) line"
+# The new section goes above the newest one, under the header.
+SECTION=$section awk '
+    !done && /^## \[/ { print ENVIRON["SECTION"]; print ""; done = 1 }
+    { print }
+    END { if (!done) { print ""; print ENVIRON["SECTION"] } }
+' CHANGELOG.md > CHANGELOG.md.new
+mv CHANGELOG.md.new CHANGELOG.md
+echo "$version"

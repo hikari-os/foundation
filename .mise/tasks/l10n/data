@@ -1,0 +1,57 @@
+#!/bin/sh
+# SPDX-License-Identifier: MPL-2.0
+#MISE description="Make libhkl10n's locale data file with icu4x-datagen"
+#MISE tools={"cargo:icu4x-datagen"="2.4.0"}
+
+# Makes libhkl10n's locale data file: icu4x-datagen writes the payloads the
+# built library uses, and tools/hkl10n-data turns them into the .hkdb file
+# libhkl10n reads. CI and releases make their data with this; packagers
+# can too.
+#
+#   mise run l10n:data BUILD_DIR OUT LOCALE...
+#   mise run l10n:data --icu4x-version
+#   mise run l10n:data --cldr-version
+#
+# Relative paths are from the repository's root, where mise runs tasks.
+#
+# BUILD_DIR is an xmake build directory holding libhkfoundation and
+# hkl10n-data (target/xmake/<plat>/<arch>/<mode>). LOCALE is a BCP 47 tag,
+# or CLDR's set `modern` or `full`. --icu4x-version prints the ICU4X
+# version the data must be made with (Cargo.lock's), the version of
+# icu4x-datagen to install; --cldr-version the CLDR version it uses.
+#
+# mise installs icu4x-datagen for this task (the version in the header,
+# which must be Cargo.lock's ICU4X version: the task checks). It downloads
+# CLDR (CLDR_VERSION, default below) and ICU's export data from GitHub; for
+# offline builds, pass its --cldr-root and --icuexport-root in DATAGEN_ARGS
+# instead.
+set -eu
+
+root=$PWD # mise runs tasks from the repository root
+icu4x=$(sed -n '/^name = "icu_provider"$/{n;s/^version = "\(.*\)"$/\1/p;}' "$root/third_party/rust/Cargo.lock")
+[ -n "$icu4x" ] || { echo "l10n:data: no icu_provider in third_party/rust/Cargo.lock" >&2; exit 1; }
+cldr=${CLDR_VERSION:-49.0.0}
+case "${1:-}" in
+    --icu4x-version) echo "$icu4x"; exit 0 ;;
+    --cldr-version) echo "$cldr"; exit 0 ;;
+esac
+[ $# -ge 3 ] || { sed -n 's/^#   //p' "$0" >&2; exit 2; }
+build=$1 out=$2
+shift 2
+
+lib=
+for f in "$build/libhkfoundation.so" "$build/libhkfoundation.dylib"; do
+    [ -f "$f" ] && lib=$f
+done
+[ -n "$lib" ] || { echo "l10n:data: no libhkfoundation in $build" >&2; exit 1; }
+have=$(icu4x-datagen --version | sed 's/^icu4x-datagen //')
+[ "$have" = "$icu4x" ] || { echo "l10n:data: icu4x-datagen is $have, the data needs $icu4x" >&2; exit 1; }
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+# shellcheck disable=SC2086 # DATAGEN_ARGS is meant to split
+icu4x-datagen --format fs --syntax postcard --markers-for-bin "$lib" \
+    --locales "$@" --deduplication maximal --out "$tmp/fs" \
+    ${DATAGEN_ARGS:---cldr-tag "$cldr" --icuexport-tag latest} 2>&1 | grep -v ' INFO ' >&2 || true
+[ -f "$tmp/fs/manifest.json" ] || { echo "l10n:data: icu4x-datagen wrote nothing" >&2; exit 1; }
+"$build/hkl10n-data" "$tmp/fs" "$out" --icu4x "$icu4x" --cldr "$cldr"
