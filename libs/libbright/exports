@@ -1,0 +1,150 @@
+# SPDX-License-Identifier: MPL-2.0
+
+# The functions libbright exports: libhkfoundation's, re-exported. One name
+# per line, by the header declaring it. The build checks that each of
+# libhkfoundation's exports is in exactly one library's list, and that
+# each name listed is one of them.
+
+# hkrt.h
+hk_alloc
+hk_free
+
+# hkrt/object.h
+hk_object_alloc
+hk_object_abandon
+hk_object_query
+hk_object_retain
+hk_object_release
+hk_object_type_ids
+hk_object_class_name
+hk_object_describe
+hk_object_compose
+
+# hkrt/hstring.h
+hk_string_create
+hk_string_create_unchecked
+hk_string_create_reference
+hk_string_duplicate
+hk_string_release
+hk_string_buffer
+hk_string_terminated
+hk_string_slice
+
+# hkrt/error.h
+hk_error_create
+hk_error_with_text
+hk_error_with_localized_text
+hk_error_with_cause
+hk_error_with_field
+hk_error_retain
+hk_error_release
+hk_error_domain
+hk_error_code
+hk_error_flags
+hk_error_is
+hk_error_text
+hk_error_localized_text
+hk_error_cause
+hk_error_field
+hk_error_field_count
+hk_error_field_at
+hk_error_portable
+hk_error_compose
+
+# hkrt/recoverable.h
+hk_recoverable_error_create
+hk_recoverable_error_with_action
+hk_recoverable_error_retain
+hk_recoverable_error_release
+hk_recoverable_error_error
+hk_recoverable_error_from_error
+hk_recoverable_error_action_count
+hk_recoverable_error_action_name
+hk_recoverable_error_action
+
+# hkrt/localized.h
+hk_localized_create
+hk_localized_verbatim
+hk_localized_with_default
+hk_localized_with_argument
+hk_localized_retain
+hk_localized_release
+hk_localized_is_verbatim
+hk_localized_bundle
+hk_localized_key
+hk_localized_default
+hk_localized_argument
+hk_localized_argument_count
+hk_localized_argument_at
+
+# hkrt/value.h
+hk_value_release
+
+# hkrt/bytes.h
+hk_bytes_create
+hk_bytes_create_reference
+hk_bytes_external
+hk_bytes_duplicate
+hk_bytes_release
+hk_bytes_data
+hk_bytes_slice
+hk_bytes_to_string
+
+# hkrt/path.h
+hk_path_from_string
+hk_path_from_bytes
+hk_path_as_bytes
+hk_path_join
+hk_path_parent
+hk_path_file_name
+hk_path_extension
+hk_path_is_absolute
+hk_path_to_string
+hk_path_to_string_lossy
+hk_path_duplicate
+hk_path_release
+
+# hkrt/time.h
+hk_duration_from_seconds
+hk_duration_from_milliseconds
+hk_duration_from_microseconds
+hk_duration_from_nanoseconds
+hk_duration_seconds
+hk_duration_subsec_nanoseconds
+hk_duration_total_nanoseconds
+hk_duration_checked_add
+hk_duration_checked_sub
+hk_duration_negate
+hk_duration_abs
+hk_duration_is_negative
+hk_instant_now
+hk_instant_from_unix
+hk_instant_unix_seconds
+hk_instant_subsec_nanoseconds
+hk_instant_checked_add
+hk_instant_checked_sub
+hk_instant_duration_since
+hk_instant_utc_date
+hk_instant_utc_time
+hk_date_from_ymd
+hk_date_from_days
+hk_date_days
+hk_date_year
+hk_date_month
+hk_date_day
+hk_date_day_of_week
+hk_date_ordinal
+hk_date_add_days
+hk_date_add_months
+hk_date_add_years
+hk_date_days_until
+hk_date_at_utc
+hk_date_start_of_day_utc
+hk_time_from_hms
+hk_time_from_hms_nano
+hk_time_from_nanoseconds_since_midnight
+hk_time_hour
+hk_time_minute
+hk_time_second
+hk_time_nanosecond
+hk_time_nanoseconds_since_midnight

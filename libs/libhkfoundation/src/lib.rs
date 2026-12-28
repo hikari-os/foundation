@@ -5,5 +5,6 @@
 //! libraries (libbright, libhkdb, libhkmf, libhkl10n) are facades, each
 //! re-exporting the functions its `exports` file lists.
 
+use bright as _;
 use hkdb as _;
 use hkmf as _;

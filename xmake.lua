@@ -529,6 +529,6 @@ rule_end()
 -- Our xmake modules (foundation.crate: building crate packages).
 add_moduledirs("xmake/modules")
 includes("third_party/rust")
-includes("libs/libhkdb", "libs/libhkmf", "libs/libhkfoundation")
-includes("crates/hkstring", "crates/hkdb", "crates/hkmf")
+includes("libs/libhkdb", "libs/libhkmf", "libs/libbright", "libs/libhkfoundation")
+includes("crates/hkstring", "crates/hkdb", "crates/hkmf", "crates/bright")
 includes("tools/hkdb")
