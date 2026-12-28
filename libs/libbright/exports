@@ -89,6 +89,14 @@ hk_bytes_release
 hk_bytes_data
 hk_bytes_slice
 hk_bytes_to_string
+hk_buffer_create
+hk_buffer_external
+hk_buffer_release
+hk_buffer_data
+hk_buffer_set_length
+hk_buffer_reserve
+hk_buffer_freeze
+hk_bytes_try_unique
 
 # hkrt/path.h
 hk_path_from_string
@@ -148,3 +156,13 @@ hk_time_minute
 hk_time_second
 hk_time_nanosecond
 hk_time_nanoseconds_since_midnight
+
+# hkrt/reactor.h
+hk_pool_submit
+hk_pool_submit_blocking
+hk_io_read
+hk_io_write
+hk_io_timeout
+hk_io_cancel
+hk_io_release
+hk_io_backend

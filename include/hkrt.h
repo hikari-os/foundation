@@ -63,5 +63,7 @@ void  hk_free(void* ptr);
 #include "hkrt/localized.h"
 #include "hkrt/error.h"
 #include "hkrt/recoverable.h"
+#include "hkrt/async.h"
+#include "hkrt/reactor.h"
 
 #endif /* HKRT_H */

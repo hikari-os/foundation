@@ -8,7 +8,9 @@
 
 use core::ptr;
 
-pub(crate) use hkstring::{Release, data, duplicate, new_backed, new_heap_string, release, slice};
+pub(crate) use hkstring::{
+    Backed, Release, data, duplicate, new_backed, new_heap_string, release, slice,
+};
 
 use crate::abi::string::fast_pass_header;
 use crate::abi::{HkString, Status, StringHeader, status};

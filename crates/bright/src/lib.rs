@@ -8,11 +8,14 @@
 
 pub mod abi;
 mod bridge;
+pub mod buffer;
 pub mod bytes;
 pub mod error;
 pub mod localized;
 pub mod object;
 pub mod path;
+pub mod pool;
+pub mod reactor;
 pub mod recoverable;
 pub mod string;
 pub mod time;
