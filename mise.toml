@@ -1,0 +1,46 @@
+# SPDX-License-Identifier: MPL-2.0
+
+[settings]
+# Read the Rust version from rust-toolchain.toml, so it is pinned in one place.
+idiomatic_version_file_enable_tools = ["rust"]
+
+[tools]
+# The release's single-file bundle (xmake-bundle-v<version>.<os>.<arch>),
+# installed as xmake.
+"github:xmake-io/xmake" = { version = "3.1.3", matching = "bundle", bin = "xmake" }
+
+# xmake builds everything (xmake.lua; target/xmake). Cargo runs the Rust
+# tests and clippy, on manifests `xmake rust-ide` generates (gitignored):
+# Cargo.toml beside each crate, for JetBrains' Rust plugin too, and
+# rust-project.json for rust-analyzer. They don't build what ships: xmake
+# does.
+
+[tasks.build]
+description = "Build everything with xmake"
+run = "xmake build"
+
+[tasks.ide]
+description = "Write the Rust IDE files: Cargo manifests and rust-project.json"
+run = "xmake rust-ide"
+
+[tasks.test]
+description = "Run all tests: the C tests (xmake test), then the Rust tests (cargo test)"
+depends = ["build", "ide"]
+run = [
+  "xmake test",
+  "cargo test --workspace",
+]
+
+[tasks.clippy]
+description = "Lint every crate, and check formatting"
+depends = ["build", "ide", "fmt-check"]
+run = "cargo clippy --workspace --all-targets -- -D warnings"
+
+# rustfmt on the crate roots and tests (it follows `mod`); not third_party.
+[tasks.fmt]
+description = "Format the crates"
+run = "rustfmt --edition 2024 $(find crates libs tools -path '*/src/lib.rs' -o -path '*/src/main.rs' -o -path '*/tests/*.rs')"
+
+[tasks.fmt-check]
+description = "Check that the crates are formatted"
+run = "rustfmt --edition 2024 --check $(find crates libs tools -path '*/src/lib.rs' -o -path '*/src/main.rs' -o -path '*/tests/*.rs')"

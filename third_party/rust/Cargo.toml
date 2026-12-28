@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: MPL-2.0
+
+# The crates.io crates foundation uses, with the features it uses.
+# Nothing builds this package: `xmake vendor-rust` resolves it (Cargo.lock
+# pins the versions and gives the checksums) and writes crates.lua, the
+# xmake packages that build them from their .crate files without Cargo.
+
+[package]
+name = "foundation-third-party"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+path = "lib.rs"
+
+# Its own workspace, not the project's.
+[workspace]
+
+[dependencies]
+# libbright.
+libc = "=0.2.191"
+crossbeam-deque = "=0.8.8"
+
+# libhkl10n: ICU4X. Compiled-in data only for the locale-independent core
+# (normalization, properties, case mapping, segmentation); everything else
+# from the system blob, through each component's serde feature.
+icu_locale_core = { version = "2.4", default-features = false, features = ["serde"] }
+icu_locale = { version = "2.4", default-features = false, features = ["serde"] }
+icu_provider = { version = "2.4", default-features = false, features = ["serde", "alloc", "baked", "sync"] }
+icu_provider_blob = { version = "2.4", default-features = false, features = ["alloc"] }
+icu_normalizer = { version = "2.4", default-features = false, features = ["compiled_data", "serde", "utf8_iter", "utf16_iter"] }
+icu_properties = { version = "2.4", default-features = false, features = ["compiled_data", "serde"] }
+icu_casemap = { version = "2.4", default-features = false, features = ["compiled_data", "serde"] }
+icu_segmenter = { version = "2.4", default-features = false, features = ["compiled_data", "serde", "auto"] }
+icu_collator = { version = "2.4", default-features = false, features = ["serde"] }
+icu_plurals = { version = "2.4", default-features = false, features = ["serde"] }
+icu_decimal = { version = "2.4", default-features = false, features = ["serde"] }
+icu_calendar = { version = "2.4", default-features = false, features = ["serde"] }
+icu_time = { version = "2.4", default-features = false, features = ["serde"] }
+icu_datetime = { version = "2.4", default-features = false, features = ["serde"] }
+icu_list = { version = "2.4", default-features = false, features = ["serde"] }
+icu_experimental = { version = "0.7", default-features = false, features = ["serde"] }
+fixed_decimal = { version = "0.7", default-features = false }

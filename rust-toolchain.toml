@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: MPL-2.0
+
+# Stable: nothing here needs an unstable feature. (hkrt pins a nightly only
+# for Cargo artifact dependencies, which this workspace does not use.)
+[toolchain]
+channel = "1.100.1"
+components = ["rustfmt", "clippy"]
