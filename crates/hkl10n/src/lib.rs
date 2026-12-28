@@ -19,6 +19,7 @@
 //! - [`text`] has normalization, case mapping and grapheme clusters.
 //! - [`data`] finds the locale data: a core that is compiled in, and a
 //!   system data file for the rest.
+//! - [`strings`] has bundles' string tables and renders `hk_localized`.
 //!
 //! This is the first part of what version 0 is meant to cover. Still to
 //! come are dates and times, lists, relative times, durations, currencies
@@ -31,6 +32,7 @@ pub mod data;
 pub mod locale;
 pub mod mf2;
 pub mod provider;
+pub mod strings;
 pub mod text;
 
 #[cfg(test)]

@@ -15,7 +15,7 @@ target("hkl10n-rs")
     add_rules("foundation.rust", "foundation.noinstall")
     add_files("src/lib.rs")
     set_values("rust.cratename", "hkl10n")
-    add_deps("hkdb-rs", "hkstring")
+    add_deps("bright-rs", "hkdb-rs", "hkstring")
     add_packages("rust-libc", "rust-fixed_decimal", "rust-icu_locale_core", "rust-icu_locale",
         "rust-icu_locale_fallback", "rust-icu_provider", "rust-icu_normalizer", "rust-icu_casemap",
         "rust-icu_segmenter", "rust-icu_plurals", "rust-icu_decimal")

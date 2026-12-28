@@ -64,6 +64,42 @@ target("hkl10n-cxx-literal")
     add_tests("hkl10n-cxx-literal")
 target_end()
 
+-- Rendering hk_localized from string tables (tests/c/localized.c): built
+-- inside a bundle, Test.app/Contents/bin/<tuple>/ in the build directory,
+-- so it is its own hikari-bundle:main; it writes the bundle's tables
+-- itself. <tuple> must be libbright's (--hkrt_tuple, else the target's):
+-- targets not listed here have no test.
+target("hkl10n-c-localized")
+    add_rules("foundation.ctest")
+    add_files("tests/c/localized.c")
+    add_deps("hkl10n", "bright", "hkdb", {inherit = false})
+    add_links("hkl10n", "bright", "hkdb")
+    add_includedirs("$(projectdir)/include")
+    on_config(function (target)
+        local libs = target:dep("hkl10n"):targetdir()
+        target:add("linkdirs", libs)
+        local tuple = get_config("hkrt_tuple")
+        if not tuple or tuple == "" then
+            local arch = ({arm64 = "aarch64", aarch64 = "aarch64", x86_64 = "x86_64"})[target:arch()]
+            if arch and target:is_plat("macosx") then
+                tuple = arch .. "-apple-darwin"
+            elseif arch and target:is_plat("linux") then
+                tuple = arch .. "-linux-gnu"
+            end
+        end
+        if tuple and tuple ~= "" then
+            target:set("targetdir", path.join(libs, "Test.app", "Contents", "bin", tuple))
+            -- The libraries stay in the build directory (the rule's
+            -- library path is the target's own directory).
+            target:add("rpathdirs", path.absolute(libs))
+        end
+    end)
+    -- In the target's environment: a test's own runenvs would replace the
+    -- library path foundation.ctest adds.
+    add_runenvs("HKL10N_DATA", "/nonexistent")
+    add_tests("hkl10n-c-localized")
+target_end()
+
 -- The C test with locale data: on the --l10n_data file, which must hold
 -- at least the locales it uses (en de fr es ru ar ar-EG pa pa-PK; CLDR's
 -- "modern" set does).

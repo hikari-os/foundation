@@ -154,6 +154,45 @@ int32_t hkl10n_message_format(const hkl10n_message* message, const hkl10n_locale
                               const hkl10n_arg* args, size_t arg_count, uint32_t flags,
                               hk_string* out, uint32_t* errors);
 
+/* ---- Localized strings ---- */
+
+/**
+ * Renders an `hk_localized` (hkrt/localized.h) for a user who prefers the
+ * languages in `preferred`.
+ *
+ * Verbatim text is given as it is. A keyed string's bundle comes from its
+ * URI: hikari-bundle:main (`hk_main_bundle_path`) and file: URIs so far;
+ * namespace/ and id/ need the bundle registry, not built yet, so their
+ * strings show the default. A bundle's tables are
+ * `<bundle>/Contents/resources/<language>/strings.hkdb`, one per language.
+ * For each preferred language in order, the bundle's language it
+ * negotiates to (`hkl10n_negotiate`) is tried, and used if its table has
+ * the key. After those comes the string's default, formatted in the first
+ * preferred language that is a locale. The message is formatted in the
+ * preferred language that chose it (de-CH with a de table formats the
+ * Swiss way).
+ *
+ * Arguments: booleans as "true"/"false", numbers, strings, paths (as
+ * text), and localized strings, rendered the same way against their own
+ * bundles. Bytes, durations and instants can't be formatted yet: they
+ * format as MF2's fallback ("{$name}"). As with `hkl10n_message_format`,
+ * what goes wrong counts in `*errors` and never fails the call.
+ *
+ * Bundles, tables and parsed messages are kept for the life of the
+ * process.
+ *
+ * @param preferred BCP 47 tags, most preferred first.
+ * @param flags     As for `hkl10n_message_format`
+ *                  (`HKL10N_FORMAT_NO_ISOLATION`).
+ * @param errors    Optional.
+ * @return `HKL10N_NOT_FOUND` (and a null `*out`) for a keyed string with no
+ *         translation for these languages and no default: the caller
+ *         chooses what to show.
+ */
+int32_t hkl10n_localized_render(const hk_localized* localized, const hk_string* preferred,
+                                size_t preferred_count, uint32_t flags, hk_string* out,
+                                uint32_t* errors);
+
 /* ---- Text ---- */
 
 #define HKL10N_NFC  0u

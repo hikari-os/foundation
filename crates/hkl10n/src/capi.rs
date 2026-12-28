@@ -363,6 +363,51 @@ pub unsafe extern "C" fn hkl10n_message_format(
     unsafe { give(&text, out) }
 }
 
+/// # Safety
+///
+/// As `hkl10n.h` says.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn hkl10n_localized_render(
+    localized: *const crate::strings::bright::Localized,
+    preferred: *const HkString,
+    preferred_count: usize,
+    flags: u32,
+    out: *mut HkString,
+    errors: *mut u32,
+) -> i32 {
+    if out.is_null() {
+        return HKL10N_BAD_ARGUMENT;
+    }
+    // SAFETY: checked non-null.
+    unsafe { out.write(core::ptr::null()) };
+    if !errors.is_null() {
+        // SAFETY: optional, writable when given.
+        unsafe { errors.write(0) };
+    }
+    if localized.is_null() {
+        return HKL10N_BAD_ARGUMENT;
+    }
+    // SAFETY: guaranteed by the caller.
+    let preferred = tri!(unsafe { strs(preferred, preferred_count) });
+    let options = mf2::Options {
+        isolate: flags & HKL10N_FORMAT_NO_ISOLATION == 0,
+    };
+    // SAFETY: guaranteed by the caller.
+    let Some(rendered) = (unsafe { crate::strings::render(localized, &preferred, &options) })
+    else {
+        return HKL10N_NOT_FOUND;
+    };
+    for e in &rendered.errors {
+        debug!("rendering a localized string for {preferred:?}: {e:?}");
+    }
+    if !errors.is_null() {
+        // SAFETY: optional, writable when given.
+        unsafe { errors.write(rendered.errors.len().min(u32::MAX as usize) as u32) };
+    }
+    // SAFETY: checked non-null.
+    unsafe { give(&rendered.text, out) }
+}
+
 fn form(form: u32) -> Result<Form, i32> {
     match form {
         0 => Ok(Form::Nfc),

@@ -18,6 +18,7 @@ hkl10n_message_parse
 hkl10n_message_free
 hkl10n_message_is_valid
 hkl10n_message_format
+hkl10n_localized_render
 hkl10n_normalize
 hkl10n_is_normalized
 hkl10n_case_map
