@@ -6,3 +6,4 @@
 //! re-exporting the functions its `exports` file lists.
 
 use hkdb as _;
+use hkmf as _;

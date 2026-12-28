@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: MPL-2.0
+
+# The functions libhkmf exports: libhkfoundation's, re-exported. One name
+# per line, by the header declaring it. The build checks that each of
+# libhkfoundation's exports is in exactly one library's list, and that
+# each name listed is one of them.
+
+# hkmf.h
+hkmf_abi_version
+hkmf_open
+hkmf_open_bytes
+hkmf_close
+hkmf_namespace_count
+hkmf_get_namespace
+hkmf_element_count
+hkmf_get_element
+hkmf_get_attribute
+hkmf_find_attribute
+hkmf_find_child
