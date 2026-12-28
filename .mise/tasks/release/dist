@@ -14,7 +14,8 @@
 # Between making and packing them, builds the unpacked source with xmake's
 # network access off, a fresh package directory and only those crates (as
 # a packager would), and runs its C tests with the locale data. Scratch
-# work is in target/dist-work.
+# work is in a temporary directory outside the repository: inside it, xmake
+# would take the repository for the project and build that instead.
 set -eu
 [ $# -ge 1 ] || { sed -n 's/^#   //p' "$0" >&2; exit 2; }
 v=$1
@@ -22,13 +23,13 @@ ref=${2:-}
 if [ -z "$ref" ]; then
     if git rev-parse -q --verify "v$v^{commit}" >/dev/null; then ref=v$v; else ref=HEAD; fi
 fi
-root=$PWD
-work=$root/target/dist-work
+work=$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/foundation-dist.XXXXXX")
+trap 'rm -rf "$work"' EXIT
 src=$work/foundation-$v
 crates=$work/foundation-$v-crates
 data=$work/hkl10n-data-$v.hkdb
-rm -rf "$work" dist
-mkdir -p "$work" dist
+rm -rf dist
+mkdir -p dist
 
 echo "Source: $ref"
 git archive --format=tar --prefix="foundation-$v/" "$ref" | xz -9 > "dist/foundation-$v.tar.xz"
@@ -42,12 +43,14 @@ tar -C "$work" -cJf "dist/foundation-$v-crates.tar.xz" "foundation-$v-crates"
 echo "Building the source offline"
 tar -C "$work" -xJf "dist/foundation-$v.tar.xz"
 export XMAKE_GLOBALDIR="$work/xmake-global"
-(cd "$src" && xmake g --network=private && xmake f -m release --crate_dir="$crates" -y && xmake build)
+(cd "$src" && xmake g --network=private && xmake f -P . -m release --crate_dir="$crates" -y && xmake build -P .)
 
 echo "Locale data"
-build=$(dirname "$(find "$src/target/xmake" -path '*/release/hkl10n-data' -type f)")
+tool=$(find "$src/target/xmake" -path '*/release/hkl10n-data' -type f)
+[ -n "$tool" ] || { echo "release:dist: the source's build made no hkl10n-data" >&2; exit 1; }
+build=$(dirname "$tool")
 mise run l10n:data "$build" "$data" full
-(cd "$src" && xmake f --l10n_data="$data" -y && xmake build && xmake test)
+(cd "$src" && xmake f -P . --l10n_data="$data" -y && xmake build -P . && xmake test -P .)
 xz -9 -c "$data" > "dist/hkl10n-data-$v.hkdb.xz"
 
 (cd dist && sha256sum -- * > SHA256SUMS)
